@@ -27,9 +27,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.buildozer
-          key: buildozer-${{ runner.os }}-${{ hashFiles('app/buildozer.spec') }}
+          key: buildozer-v2-${{ runner.os }}-${{ hashFiles('app/buildozer.spec') }}
           restore-keys: |
-            buildozer-${{ runner.os }}-
+            buildozer-v2-${{ runner.os }}-
 
       - name: Install system dependencies
         run: |
@@ -60,6 +60,11 @@ jobs:
           APP_ANDROID_ACCEPT_SDK_LICENSE: "1"
         run: |
           set -o pipefail
+          # Do not reuse the runner's pre-installed Android SDK: it ships an RC
+          # build-tools (38.0.0rc2) that sdkmanager cannot install, which makes
+          # buildozer abort with "Aidl not found". Let buildozer fetch its own SDK.
+          unset ANDROID_HOME ANDROID_SDK_ROOT ANDROID_NDK_HOME ANDROID_NDK_ROOT
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
           buildozer -v android debug 2>&1 | tee build.log
 
       - name: List build output

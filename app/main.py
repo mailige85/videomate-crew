@@ -693,6 +693,24 @@ class VideoMateApp(App):
             pass
         return VMCLayout()
 
+    def on_start(self):
+        self._ask_permissions()
+
+    @staticmethod
+    def _ask_permissions():
+        """Ask for storage access so files can land in /sdcard/Download."""
+        try:
+            from android.permissions import request_permissions, Permission
+        except Exception:
+            return  # desktop run - nothing to ask for
+        try:
+            request_permissions([
+                Permission.WRITE_EXTERNAL_STORAGE,
+                Permission.READ_EXTERNAL_STORAGE,
+            ])
+        except Exception:
+            pass
+
     def on_pause(self):
         return True
 
