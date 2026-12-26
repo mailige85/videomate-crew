@@ -60,11 +60,23 @@ jobs:
           APP_ANDROID_ACCEPT_SDK_LICENSE: "1"
         run: |
           set -o pipefail
-          # Do not reuse the runner's pre-installed Android SDK: it ships an RC
-          # build-tools (38.0.0rc2) that sdkmanager cannot install, which makes
-          # buildozer abort with "Aidl not found". Let buildozer fetch its own SDK.
+          # Do not reuse the runner's pre-installed Android SDK.
           unset ANDROID_HOME ANDROID_SDK_ROOT ANDROID_NDK_HOME ANDROID_NDK_ROOT
-          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          # Pass 1 bootstraps buildozer's own android-sdk (cmdline-tools + sdkmanager).
+          # It stops at "Aidl not found" because buildozer 1.6 insists on installing
+          # the newest build-tools, which is currently an RC package
+          # (build-tools;38.0.0rc2) that sdkmanager refuses without --channel.
+          buildozer -v android debug > /tmp/pass1.log 2>&1 || true
+          SDK="$HOME/.buildozer/android/platform/android-sdk"
+          SDKM=$(ls "$SDK"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | head -1)
+          echo "sdkmanager: $SDKM"
+          if [ -n "$SDKM" ]; then
+            yes | "$SDKM" --sdk_root="$SDK" --licenses > /dev/null 2>&1 || true
+            "$SDKM" --sdk_root="$SDK" "platform-tools" "platforms;android-33" \
+              "build-tools;35.0.0" > /tmp/sdkm.log 2>&1 || tail -20 /tmp/sdkm.log
+          fi
+          ls -1 "$SDK/build-tools" || true
+          # Pass 2: real build, now that aidl exists.
           buildozer -v android debug 2>&1 | tee build.log
 
       - name: List build output
