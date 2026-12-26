@@ -58,6 +58,8 @@ jobs:
         working-directory: app
         env:
           APP_ANDROID_ACCEPT_SDK_LICENSE: "1"
+          # Android Gradle Plugin requires JDK 17; the runner defaults to 11.
+          JAVA_HOME: /usr/lib/jvm/java-17-openjdk-amd64
         run: |
           set -o pipefail
           # Do not reuse the runner's pre-installed Android SDK.
