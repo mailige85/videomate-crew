@@ -68,7 +68,7 @@ jobs:
           # (build-tools;38.0.0rc2) that sdkmanager refuses without --channel.
           buildozer -v android debug > /tmp/pass1.log 2>&1 || true
           SDK="$HOME/.buildozer/android/platform/android-sdk"
-          SDKM=$(ls "$SDK"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | head -1)
+          SDKM=$(find "$SDK" -maxdepth 5 -name sdkmanager -type f 2>/dev/null | head -1 || true)
           echo "sdkmanager: $SDKM"
           if [ -n "$SDKM" ]; then
             yes | "$SDKM" --sdk_root="$SDK" --licenses > /dev/null 2>&1 || true
@@ -76,6 +76,7 @@ jobs:
               "build-tools;35.0.0" > /tmp/sdkm.log 2>&1 || tail -20 /tmp/sdkm.log
           fi
           ls -1 "$SDK/build-tools" || true
+          ls -1 "$SDK/platforms" || true
           # Pass 2: real build, now that aidl exists.
           buildozer -v android debug 2>&1 | tee build.log
 
