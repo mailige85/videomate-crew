@@ -77,13 +77,18 @@ jobs:
           fi
           ls -1 "$SDK/build-tools" || true
           ls -1 "$SDK/platforms" || true
-          # p4a installs cross-built wheels (e.g. charset_normalizer-cp314-android)
-          # with plain "pip install --target"; pip then rejects them as "not a
-          # supported wheel on this platform". Telling pip that the target
-          # platform *is* android makes those installs succeed.
-          printf '[global]\nplatform = android_24_arm64_v8a\n' > /tmp/pip-android.conf
-          cat /tmp/pip-android.conf
-          export PIP_CONFIG_FILE=/tmp/pip-android.conf
+          # p4a runs "pip install --target ... --no-deps -r requirements.txt" for the
+          # python modules, and recent pip rejects cross-built android wheels
+          # ("charset_normalizer-...-cp314-cp314-android_24_arm64_v8a.whl is not a
+          # supported wheel on this platform"). Declaring the target platform on that
+          # single command fixes it without poisoning host-side pip.
+          P4A_BUILD="$PWD/.buildozer/android/platform/python-for-android/pythonforandroid/build.py"
+          if [ -f "$P4A_BUILD" ]; then
+            python3 -c "import sys;p=sys.argv[1];s=open(p).read();o='--no-deps -r requirements.txt';n='--no-deps --platform android_24_arm64_v8a -r requirements.txt';assert o in s, 'pattern missing';open(p,'w').write(s.replace(o,n,1));print('patched',p)" "$P4A_BUILD"
+            grep -n "platform android_24_arm64_v8a" "$P4A_BUILD"
+          else
+            echo "WARNING: p4a build.py not found - pip platform patch skipped"
+          fi
           # Pass 2: real build, now that aidl exists.
           buildozer -v android debug 2>&1 | tee build.log
 
