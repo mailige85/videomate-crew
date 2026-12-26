@@ -1,0 +1,6 @@
+app/bin/
+app/.buildozer/
+.buildozer/
+*.pyc
+__pycache__/
+app/build.log
