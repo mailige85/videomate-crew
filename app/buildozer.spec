@@ -9,7 +9,7 @@ version         = 3.1
 # ── Requirements ──────────────────────────────────────────────────────────────
 # ffpyplayer removed: it was unused and pulled a second ffmpeg build.
 # android + pyjnius provide mActivity / getExternalFilesDir / getAssets.
-requirements = python3,kivy==2.3.2,yt-dlp==2026.12.12,certifi,requests,urllib3,android,pyjnius
+requirements = python3,kivy==2.3.2,yt-dlp==2026.12.12,android,pyjnius
 
 # ── Android ───────────────────────────────────────────────────────────────────
 android.permissions = INTERNET, READ_EXTERNAL_STORAGE, WRITE_EXTERNAL_STORAGE
