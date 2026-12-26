@@ -77,6 +77,13 @@ jobs:
           fi
           ls -1 "$SDK/build-tools" || true
           ls -1 "$SDK/platforms" || true
+          # p4a installs cross-built wheels (e.g. charset_normalizer-cp314-android)
+          # with plain "pip install --target"; pip then rejects them as "not a
+          # supported wheel on this platform". Telling pip that the target
+          # platform *is* android makes those installs succeed.
+          printf '[global]\nplatform = android_24_arm64_v8a\n' > /tmp/pip-android.conf
+          cat /tmp/pip-android.conf
+          export PIP_CONFIG_FILE=/tmp/pip-android.conf
           # Pass 2: real build, now that aidl exists.
           buildozer -v android debug 2>&1 | tee build.log
 
