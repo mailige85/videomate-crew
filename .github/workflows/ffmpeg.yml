@@ -1,0 +1,30 @@
+name: Build static ffmpeg (arm64)
+
+# Only runs on demand: the built binary is committed at
+# app/libs/android-v8/libffmpeg.so, so the APK workflow does not need this.
+on:
+  workflow_dispatch:
+
+jobs:
+  ffmpeg:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            curl unzip tar bzip2 xz-utils make pkg-config build-essential
+
+      - name: Build ffmpeg (static, arm64, drawtext + x264)
+        run: bash tools/build-ffmpeg-android.sh
+
+      - name: Upload binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: libffmpeg-arm64
+          path: app/libs/android-v8/libffmpeg.so
+          if-no-files-found: error
+          retention-days: 30

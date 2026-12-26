@@ -45,7 +45,7 @@ cd app && buildozer -v android debug   # -> app/bin/*.apk
 ## Regenerating the bundled ffmpeg
 
 `app/libs/android-v8/libffmpeg.so` is a fully static AArch64 binary built from
-ffmpeg 6.1.1 + x264 + freetype with the NDK (drawtext enabled):
+ffmpeg 5.1.4 + x264 + freetype with the NDK (drawtext enabled):
 
 ```bash
 tools/build-ffmpeg-android.sh        # needs NDK r25b in ./android-ndk-r25b

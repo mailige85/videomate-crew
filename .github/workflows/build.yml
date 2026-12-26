@@ -1,33 +1,89 @@
-name: Build VideoMate Crew 3.0 APK
+name: Build VideoMate Crew APK
 
 on:
   push:
     branches: [ main ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
+    name: build debug apk
     runs-on: ubuntu-22.04
-    timeout-minutes: 90
-
-    container:
-      image: kivy/buildozer:latest
+    timeout-minutes: 150
 
     steps:
-      - name: Checkout code
+      - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Cache buildozer global dir (~/.buildozer)
+        uses: actions/cache@v4
+        with:
+          path: ~/.buildozer
+          key: buildozer-${{ runner.os }}-${{ hashFiles('app/buildozer.spec') }}
+          restore-keys: |
+            buildozer-${{ runner.os }}-
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            git zip unzip openjdk-17-jdk autoconf automake libtool pkg-config \
+            zlib1g-dev libncursesw5-dev libtinfo6 cmake libffi-dev libssl-dev \
+            build-essential ccache
+
+      - name: Install buildozer
+        run: |
+          python -m pip install --upgrade pip
+          pip install buildozer
+          buildozer --version
+          python -c "import Cython; print('cython', Cython.__version__)"
+
+      - name: Verify bundled binaries
+        run: |
+          set -e
+          test -s app/libs/android-v8/libffmpeg.so
+          test -s app/assets/font.ttf
+          test -s app/icon.png
+          ls -lh app/libs/android-v8/libffmpeg.so app/assets/font.ttf app/icon.png
 
       - name: Build APK
         working-directory: app
+        env:
+          APP_ANDROID_ACCEPT_SDK_LICENSE: "1"
         run: |
-          buildozer android debug 2>&1 | tee build.log
-          echo "=== APK Search ==="
-          find . -name "*.apk" 2>/dev/null
-          ls -lh bin/ 2>/dev/null || true
+          set -o pipefail
+          buildozer -v android debug 2>&1 | tee build.log
 
-      - name: Upload APK
+      - name: List build output
+        if: always()
+        run: |
+          ls -lh app/bin/ || true
+          find app/bin -name '*.apk' -print 2>/dev/null || true
+          tail -60 app/build.log || true
+
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: VMC3.0
+          name: VideoMateCrew-apk
           path: app/bin/*.apk
+          if-no-files-found: error
           retention-days: 30
+
+      - name: Publish release with APK
+        if: success()
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: VideoMate Crew 3.1 build ${{ github.run_number }}
+          body: |
+            Debug APK built from `${{ github.sha }}` at ${{ github.event.repository.updated_at }}.
+            Install: allow "unknown sources", then open the APK.
+          files: app/bin/*.apk
